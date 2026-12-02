@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fail2ban 3D SOC Simulator - Keamanan Server SSH Linux</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Three.js & OrbitControls (r128) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        soc: {
+                            bg: '#F8FAFC',
+                            surface: '#FFFFFF',
+                            border: '#CBD5E1',
+                            text: '#0F172A',
+                            muted: '#475569',
+                            royal: '#2563EB',
+                            crimson: '#DC2626',
+                            emerald: '#059669',
+                            amber: '#D97706'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #F8FAFC;
+            color: #0F172A;
+            background-image: 
+                linear-gradient(to right, rgba(203, 213, 225, 0.35) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(203, 213, 225, 0.35) 1px, transparent 1px);
+            background-size: 32px 32px;
+        }
+
+        .enterprise-card {
+            background: #FFFFFF;
+            border: 1px solid #CBD5E1;
+            box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+        }
+
+        /* Custom Scrollbar untuk Light Mode & Terminal */
+        .light-scroll::-webkit-scrollbar,
+        .term-scroll::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .light-scroll::-webkit-scrollbar-track {
+            background: #F1F5F9;
+        }
+        .light-scroll::-webkit-scrollbar-thumb {
+            background: #94A3B8;
+            border-radius: 9999px;
+        }
+        .term-scroll::-webkit-scrollbar-track {
+            background: #0F172A;
+        }
+        .term-scroll::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+
+        /* Label 2D Overlay pada Scene 3D */
+        .scene-badge {
+            position: absolute;
+            transform: translate(-50%, -135%);
+            pointer-events: none;
+            transition: border-color 0.25s ease, box-shadow 0.25s ease;
+            z-index: 15;
+            white-space: nowrap;
+        }
+
+        /* Efek Sorot Kartu Edukasi Aktif */
+        @keyframes highlightPulse {
+            0%, 100% { border-color: #2563EB; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18); }
+            50% { border-color: #3B82F6; box-shadow: 0 0 0 5px rgba(37, 99, 235, 0.08); }
+        }
+        .edu-card-active {
+            animation: highlightPulse 2.2s infinite;
+            background-color: #EFF6FF !important;
+        }
+
+        /* Range Slider Kustom Kontras Tinggi */
+        input[type=range] {
+            accent-color: #2563EB;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-blue-600 selection:text-white">
+
+    <!-- TOP NAVIGATION / SOC COMMAND BAR -->
+    <header class="bg-white/95 backdrop-blur-md border-b border-slate-300 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-[1640px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand & Judul -->
+            <div class="flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center text-white shadow-md shadow-blue-600/25">
+                    <i class="fa-solid fa-shield-halved text-xl"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">
+                            FAIL2BAN <span class="text-blue-600">3D</span> SECURITY OPERATIONS CENTER
+                        </h1>
+                        <span class="hidden md:inline-flex items-center gap-1 text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                            <span class="w-1.5 h-1.5 rounded-full bg-blue-600 animate-ping"></span> IPS ACTIVE
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-600 font-medium">Simulasi Interaktif Mitigasi Serangan Brute Force SSH & Manajemen Firewall Linux</p>
+                </div>
+            </div>
+
+            <!-- Status Metrik Cepat & Kontrol Preset -->
+            <div class="flex flex-wrap items-center gap-2.5">
+                <div class="hidden sm:flex items-center gap-3 bg-slate-100 border border-slate-300 px-3 py-1.5 rounded-xl text-xs font-mono">
+                    <span class="text-slate-700 font-semibold">Jail <code class="text-blue-700">[sshd]</code>:</span>
+                    <span id="header-jail-badge" class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold">
+                        ENABLED (PORT 22)
+                    </span>
+                </div>
+
+                <button onclick="applyQuickSetup()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm shadow-sm shadow-blue-600/20 transition-all active:scale-95 flex items-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    <span>Auto-Konfigurasi Optimal</span>
+                </button>
+
+                <button onclick="resetAllSimulation()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-semibold text-xs sm:text-sm transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-rotate-left text-slate-600"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN WORKSPACE GRID -->
+    <main class="flex-1 max-w-[1640px] w-full mx-auto p-3 sm:p-5 grid grid-cols-1 xl:grid-cols-12 gap-5">
+
+        <!-- KOLOM UTAMA KIRI (8 KOLOM): VISUALISASI 3D + SIMULATOR SERANGAN + KONFIGURASI JAIL.LOCAL + TERMINAL -->
+        <div class="xl:col-span-8 flex flex-col gap-5">
+
+            <!-- 1. VIEWPORT VISUALISASI 3D PERTAHANAN SERVER -->
+            <section class="enterprise-card rounded-2xl overflow-hidden flex flex-col">
+                <!-- Header Viewport -->
+                <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+                        <h2 class="text-xs sm:text-sm font-bold text-slate-900 uppercase tracking-wide">
+                            Simulasi Arsitektur 3D: SSH Server, Fail2ban Shield & Firewall Blocker
+                        </h2>
+                    </div>
+                    <div class="flex items-center gap-3 text-xs text-slate-600">
+                        <span class="hidden sm:inline"><i class="fa-solid fa-computer-mouse text-blue-600 mr-1"></i>Klik & Seret: Putar | Scroll: Zoom</span>
+                        <button onclick="resetCamera3D()" class="text-blue-600 hover:text-blue-800 font-semibold underline cursor-pointer">Reset Sudut Kamera</button>
+                    </div>
+                </div>
+
+                <!-- Area Kanvas Three.js (Studio Light Theme) -->
+                <div id="canvas-3d-wrapper" class="relative w-full h-[350px] sm:h-[410px] bg-gradient-to-b from-slate-100 to-slate-200/80 cursor-grab active:cursor-grabbing">
+                    <div id="three-canvas" class="w-full h-full"></div>
+                    <!-- Overlay Label HTML 2D Dinamis -->
+                    <div id="scene-labels" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+                    <!-- Indikator Ancaman & Statistik Real-Time (Pojok Kiri Atas) -->
+                    <div class="absolute top-3 left-3 bg-white/95 backdrop-blur-md border border-slate-300 rounded-xl p-3 shadow-md pointer-events-none max-w-[250px]">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Telemetri Keamanan Port 22</div>
+                        <div class="grid grid-cols-2 gap-2 text-xs font-mono">
+                            <div class="bg-slate-50 p-2 rounded-lg border border-slate-200">
+                                <div class="text-[10px] text-slate-500">Gagal Login</div>
+                                <div id="stat-failed" class="text-base font-extrabold text-amber-600">0</div>
+                            </div>
+                            <div class="bg-slate-50 p-2 rounded-lg border border-slate-200">
+                                <div class="text-[10px] text-slate-500">IP Diblokir</div>
+                                <div id="stat-banned" class="text-base font-extrabold text-red-600">0</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Legenda Visual 3D (Pojok Kiri Bawah) -->
+                    <div class="absolute bottom-3 left-3 bg-white/95 backdrop-blur-md border border-slate-300 rounded-xl px-3 py-2 shadow-sm pointer-events-none flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-medium text-slate-700">
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span> Paket Admin Sah</span>
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-red-600"></span> Serangan Brute Force</span>
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-blue-600/30 border border-blue-600"></span> Kubah Fail2ban</span>
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-red-600/80"></span> Dinding Blokir Firewall</span>
+                    </div>
+                </div>
+
+                <!-- BAR AKSI SIMULASI SERANGAN & PERTAHANAN (DI BAWAH KANVAS 3D) -->
+                <div class="p-4 bg-white border-t border-slate-200 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+                    <div class="md:col-span-4">
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Pilih Sumber Ancaman (Attacker IP)</label>
+                        <select id="attacker-select" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-mono font-semibold text-slate-900 focus:outline-none focus:border-blue-600">
+                            <option value="185.220.101.42">185.220.101.42 (Botnet Rusia - Utama)</option>
+                            <option value="45.133.1.99">45.133.1.99 (Scanner Eropa - Sekunder)</option>
+                        </select>
+                    </div>
+
+                    <div class="md:col-span-8 flex flex-wrap gap-2 justify-start md:justify-end">
+                        <button onclick="simulateLegitLogin()" class="px-3.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-xs flex items-center gap-2 transition active:scale-95 cursor-pointer">
+                            <i class="fa-solid fa-user-check text-emerald-600"></i>
+                            <span>Login Admin Sah</span>
+                        </button>
+
+                        <button onclick="simulateSingleFailedLogin()" class="px-3.5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-xs flex items-center gap-2 transition active:scale-95 cursor-pointer">
+                            <i class="fa-solid fa-key text-amber-600"></i>
+                            <span>1x Login Gagal</span>
+                        </button>
+
+                        <button id="btn-bruteforce" onclick="triggerBruteForceWave()" class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs shadow-md shadow-red-600/20 flex items-center gap-2 transition active:scale-95 cursor-pointer">
+                            <i class="fa-solid fa-burst"></i>
+                            <span>Serangan Brute Force Otomatis</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. PANEL KONFIGURASI JAIL.LOCAL & PARAMETER TUNING (MENJAWAB PERTANYAAN 3, 4, 5) -->
+            <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+                <!-- Kontrol Langkah Instalasi & Slider Parameter (6 Kolom) -->
+                <div class="lg:col-span-6 enterprise-card rounded-2xl p-4 flex flex-col justify-between gap-4">
+                    <div>
+                        <div class="flex items-center justify-between border-b border-slate-200 pb-2.5 mb-3">
+                            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                                <i class="fa-solid fa-sliders text-blue-600"></i>
+                                <span>Kontrol Instalasi & Tuning Jail</span>
+                            </h3>
+                            <span class="text-[11px] font-mono font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">jail.local</span>
+                        </div>
+
+                        <!-- Tahap 1: Instalasi & Aktivasi Layanan (Pertanyaan 3 & 4) -->
+                        <div class="mb-4">
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">1. Instalasi & Aktivasi Proteksi SSH</div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button onclick="runSetupCommand('install')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-blue-50 text-slate-800 hover:text-blue-700 border border-slate-300 hover:border-blue-300 text-xs font-mono font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer">
+                                    <i class="fa-solid fa-download text-blue-600"></i> apt install fail2ban
+                                </button>
+                                <button onclick="runSetupCommand('copy-jail')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-blue-50 text-slate-800 hover:text-blue-700 border border-slate-300 hover:border-blue-300 text-xs font-mono font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer">
+                                    <i class="fa-solid fa-copy text-blue-600"></i> cp jail.conf jail.local
+                                </button>
+                                <button id="btn-toggle-jail" onclick="toggleSshdJail()" class="col-span-2 px-3 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition cursor-pointer">
+                                    <i class="fa-solid fa-shield"></i>
+                                    <span id="toggle-jail-text">Proteksi [sshd]: AKTIF (enabled = true)</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Tahap 2: Tuning Parameter maxretry, findtime, bantime (Pertanyaan 5) -->
+                        <div class="space-y-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600 flex items-center justify-between">
+                                <span>2. Tuning Aturan Pemblokiran</span>
+                                <span class="text-blue-600 font-mono">Real-Time Sync</span>
+                            </div>
+
+                            <!-- Slider maxretry -->
+                            <div>
+                                <div class="flex justify-between text-xs font-semibold mb-1">
+                                    <span class="text-slate-800 font-mono">maxretry <span class="text-slate-500 font-sans font-normal">(Batas gagal)</span></span>
+                                    <span id="val-maxretry" class="font-mono font-bold text-blue-700 bg-blue-100 px-2 py-0.2 rounded">3 kali</span>
+                                </div>
+                                <input type="range" id="slider-maxretry" min="2" max="6" value="3" oninput="updateJailConfig()" class="w-full cursor-pointer">
+                            </div>
+
+                            <!-- Slider findtime -->
+                            <div>
+                                <div class="flex justify-between text-xs font-semibold mb-1">
+                                    <span class="text-slate-800 font-mono">findtime <span class="text-slate-500 font-sans font-normal">(Jendela waktu)</span></span>
+                                    <span id="val-findtime" class="font-mono font-bold text-amber-700 bg-amber-100 px-2 py-0.2 rounded">60s (10m prod)</span>
+                                </div>
+                                <input type="range" id="slider-findtime" min="30" max="180" step="30" value="60" oninput="updateJailConfig()" class="w-full cursor-pointer">
+                            </div>
+
+                            <!-- Slider bantime -->
+                            <div>
+                                <div class="flex justify-between text-xs font-semibold mb-1">
+                                    <span class="text-slate-800 font-mono">bantime <span class="text-slate-500 font-sans font-normal">(Durasi blokir)</span></span>
+                                    <span id="val-bantime" class="font-mono font-bold text-red-700 bg-red-100 px-2 py-0.2 rounded">25s (1h prod)</span>
+                                </div>
+                                <input type="range" id="slider-bantime" min="15" max="60" step="5" value="25" oninput="updateJailConfig()" class="w-full cursor-pointer">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Preview File Konfigurasi /etc/fail2ban/jail.local (6 Kolom) -->
+                <div class="lg:col-span-6 enterprise-card rounded-2xl overflow-hidden flex flex-col border border-slate-300">
+                    <div class="bg-slate-900 px-4 py-2.5 flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-file-code text-blue-400 text-xs"></i>
+                            <span class="text-xs font-mono font-semibold text-slate-200">/etc/fail2ban/jail.local</span>
+                        </div>
+                        <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">LIVE CONFIG</span>
+                    </div>
+
+                    <pre id="jail-code-preview" class="flex-1 p-4 bg-[#0B1120] text-slate-200 font-mono text-xs leading-relaxed overflow-x-auto light-scroll select-all"></pre>
+
+                    <div class="bg-slate-50 px-4 py-2.5 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-600">
+                        <span><i class="fa-solid fa-circle-info text-blue-600 mr-1"></i>Edit pada <code>jail.local</code> agar aman saat update paket.</span>
+                        <button onclick="runSetupCommand('reload-f2b')" class="text-blue-700 hover:text-blue-900 font-mono font-bold underline cursor-pointer">
+                            reload fail2ban
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. PANEL AUDIT IP DIBLOKIR & TERMINAL SOC (MENJAWAB PERTANYAAN 6) -->
+            <section class="enterprise-card rounded-2xl overflow-hidden flex flex-col">
+                <!-- Header Bar & Tombol Perintah Client -->
+                <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-terminal text-blue-600"></i>
+                        <h3 class="text-xs sm:text-sm font-bold text-slate-900">SOC Terminal & Pemeriksaan IP Terblokir (fail2ban-client)</h3>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="executeClientCommand('status-all')" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-blue-50 text-slate-800 border border-slate-300 text-xs font-mono font-semibold cursor-pointer transition">
+                            fail2ban-client status
+                        </button>
+                        <button onclick="executeClientCommand('status-sshd')" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-mono font-semibold cursor-pointer transition shadow-sm">
+                            fail2ban-client status sshd
+                        </button>
+                        <button onclick="executeClientCommand('tail-log')" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-mono font-semibold cursor-pointer transition">
+                            tail fail2ban.log
+                        </button>
+                        <button onclick="clearSocTerminal()" class="px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-mono font-semibold cursor-pointer transition">
+                            Clear
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tabel Daftar IP Terblokir Aktif -->
+                <div class="p-3.5 bg-slate-100/70 border-b border-slate-200">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                            <i class="fa-solid fa-ban text-red-600"></i> Daftar Alamat IP yang Sedang Diblokir (Active Bans)
+                        </span>
+                        <span class="text-[11px] text-slate-500">Otomatis terbuka saat <code>bantime</code> habis atau klik Unban</span>
+                    </div>
+                    <div id="banned-ips-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <!-- Diisi secara dinamis oleh JS -->
+                    </div>
+                </div>
+
+                <!-- Output Terminal Gelap Kontras Tajam -->
+                <div id="soc-terminal" class="p-4 bg-[#090D16] text-slate-200 font-mono text-xs leading-relaxed h-[230px] overflow-y-auto term-scroll space-y-1.5">
+                    <div class="text-slate-400">Ubuntu 24.04.1 LTS (GNU/Linux 6.8.0-45-generic x86_64) — Security Operations Console</div>
+                    <div class="text-sky-400">[SYSTEM] Fail2ban v1.0.2 aktif memantau <span class="text-amber-300">/var/log/auth.log</span> untuk jail <span class="text-emerald-400">[sshd]</span>.</div>
+                    <div class="text-slate-400">Silakan jalankan simulasi serangan Brute Force di atas atau ketik perintah pada baris terminal di bawah.</div>
+                </div>
+
+                <!-- Input Terminal Manual -->
+                <form id="soc-terminal-form" class="bg-slate-950 border-t border-slate-800 px-3.5 py-2.5 flex items-center gap-2 font-mono text-xs">
+                    <span class="text-emerald-400 font-bold select-none">root@soc-server:~#</span>
+                    <input type="text" id="soc-terminal-input" autocomplete="off" placeholder="Ketik perintah (misal: sudo fail2ban-client status sshd atau help)..." class="flex-1 bg-transparent text-white focus:outline-none placeholder-slate-500">
+                    <button type="submit" class="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold text-[11px] cursor-pointer">
+                        Jalankan
+                    </button>
+                </form>
+            </section>
+        </div>
+
+        <!-- KOLOM KANAN (4 KOLOM): DOKUMENTASI EXPERT & JAWABAN LENGKAP 6 PERTANYAAN -->
+        <aside class="xl:col-span-4 enterprise-card rounded-2xl p-4 sm:p-5 flex flex-col max-h-[1150px]">
+            <div class="border-b border-slate-200 pb-3.5 mb-4 flex items-center justify-between">
+                <div>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-blue-600">Basis Pengetahuan Keamanan</span>
+                    <h2 class="text-base sm:text-lg font-extrabold text-slate-900 mt-0.5">Analisis & Jawaban 6 Tugas</h2>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-300 text-xs font-mono font-bold text-slate-700">6 Topik</span>
+            </div>
+
+            <!-- Kartu-kartu Penjelasan Mendalam -->
+            <div class="flex-1 overflow-y-auto light-scroll space-y-3.5 pr-1">
+
+                <!-- 1. Brute Force Attack -->
+                <article id="doc-q1" onclick="focusDocCard('doc-q1')" class="doc-card p-4 rounded-xl bg-slate-50/90 border border-slate-200 hover:border-blue-400 transition-all cursor-pointer">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-red-100 text-red-800 border border-red-200">1. Apa itu Brute Force Attack?</span>
+                        <span class="text-[11px] font-mono text-slate-500">Ancaman</span>
+                    </div>
+                    <p class="text-xs text-slate-700 leading-relaxed">
+                        <strong>Brute Force Attack</strong> adalah metode serangan siber di mana penyerang (umumnya menggunakan bot otomatis) mencoba menebak kredensial login (<em>username</em> seperti <code>root</code> dan ribuan kombinasi <em>password</em>) secara berulang-ulang dan sistematis pada layanan jaringan seperti <strong>SSH (port 22)</strong> hingga berhasil masuk secara ilegal.
+                    </p>
+                </article>
+
+                <!-- 2. Fungsi Fail2ban -->
+                <article id="doc-q2" onclick="focusDocCard('doc-q2')" class="doc-card p-4 rounded-xl bg-slate-50/90 border border-slate-200 hover:border-blue-400 transition-all cursor-pointer">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800 border border-blue-200">2. Fungsi & Cara Kerja Fail2ban</span>
+                        <span class="text-[11px] font-mono text-slate-500">IPS Engine</span>
+                    </div>
+                    <p class="text-xs text-slate-700 leading-relaxed">
+                        <strong>Fail2ban</strong> adalah perangkat lunak <em>Intrusion Prevention System</em> (IPS) berbasis Python yang memindai file log server (seperti <code>/var/log/auth.log</code>) secara <em>real-time</em> menggunakan pola <em>regex</em>. Jika terdeteksi percobaan gagal berulang dari satu alamat IP, Fail2ban otomatis memperbarui aturan firewall (<code>iptables</code>, <code>nftables</code>, atau <code>ufw</code>) untuk memblokir IP tersebut sementara maupun permanen.
+                    </p>
+                </article>
+
+                <!-- 3. Instalasi Fail2ban -->
+                <article id="doc-q3" onclick="focusDocCard('doc-q3')" class="doc-card p-4 rounded-xl bg-slate-50/90 border border-slate-200 hover:border-blue-400 transition-all cursor-pointer">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-200">3. Cara Menginstal Fail2ban</span>
+                        <span class="text-[11px] font-mono text-slate-500">Instalasi</span>
+                    </div>
+                    <div class="text-xs text-slate-700 space-y-1.5 leading-relaxed">
+                        <p>Pada distribusi <strong>Debian / Ubuntu</strong>:</p>
+                        <code class="block p-2 rounded-lg bg-slate-900 text-emerald-300 font-mono text-[11px]">sudo apt update && sudo apt install fail2ban -y</code>
+                        <p>Aktifkan layanan agar berjalan otomatis saat booting:</p>
+                        <code class="block p-2 rounded-lg bg-slate-900 text-sky-300 font-mono text-[11px]">sudo systemctl enable --now fail2ban</code>
+                    </div>
+                </article>
+
+                <!-- 4. Mengaktifkan Perlindungan SSH -->
+                <article id="doc-q4" onclick="focusDocCard('doc-q4')" class="doc-card p-4 rounded-xl bg-slate-50/90 border border-slate-200 hover:border-blue-400 transition-all cursor-pointer">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-800 border border-indigo-200">4. Mengaktifkan Perlindungan SSH</span>
+                        <span class="text-[11px] font-mono text-slate-500">jail.local</span>
+                    </div>
+                    <p class="text-xs text-slate-700 leading-relaxed mb-1.5">
+                        Salin konfigurasi bawaan ke <code>jail.local</code> agar tidak tertimpa saat pembaruan paket:
+                        <code class="block my-1.5 p-2 rounded-lg bg-slate-900 text-amber-300 font-mono text-[11px]">sudo cp /etc/fail2ban/jail.conf /etc/fail2ban/jail.local</code>
+                        Lalu buka <code>/etc/fail2ban/jail.local</code>, cari bagian <strong><code>[sshd]</code></strong> dan tambahkan <strong><code>enabled = true</code></strong>, kemudian jalankan <code>sudo systemctl restart fail2ban</code>.
+                    </p>
+                </article>
+
+                <!-- 5. Fungsi maxretry, findtime, bantime -->
+                <article id="doc-q5" onclick="focusDocCard('doc-q5')" class="doc-card p-4 rounded-xl bg-slate-50/90 border border-slate-200 hover:border-blue-400 transition-all cursor-pointer">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-200">5. maxretry, findtime, & bantime</span>
+                        <span class="text-[11px] font-mono text-slate-500">Parameter</span>
+                    </div>
+                    <ul class="text-xs text-slate-700 space-y-1.5 leading-relaxed">
+                        <li><code class="font-bold text-blue-700">maxretry</code>: Jumlah maksimal percobaan login gagal yang ditoleransi sebelum IP diblokir (misal: <code>3</code> kali).</li>
+                        <li><code class="font-bold text-amber-700">findtime</code>: Rentang waktu pengamatan terjadinya percobaan gagal (misal: <code>10m</code> atau 600 detik). Jika gagal mencapai <code>maxretry</code> dalam rentang ini, IP akan di-ban.</li>
+                        <li><code class="font-bold text-red-700">bantime</code>: Lama durasi alamat IP penyerang diblokir oleh firewall (misal: <code>1h</code> atau 3600 detik; isi <code>-1</code> untuk blokir permanen).</li>
+                    </ul>
+                </article>
+
+                <!-- 6. Memeriksa Alamat IP yang Diblokir -->
+                <article id="doc-q6" onclick="focusDocCard('doc-q6')" class="doc-card p-4 rounded-xl bg-slate-50/90 border border-slate-200 hover:border-blue-400 transition-all cursor-pointer">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-purple-100 text-purple-800 border border-purple-200">6. Memeriksa IP yang Diblokir</span>
+                        <span class="text-[11px] font-mono text-slate-500">Audit & Unban</span>
+                    </div>
+                    <div class="text-xs text-slate-700 space-y-1.5 leading-relaxed">
+                        <p>Gunakan utilitas <code>fail2ban-client</code> untuk melihat detail jail <code>sshd</code> beserta daftar <em>Banned IP list</em>:</p>
+                        <code class="block p-2 rounded-lg bg-slate-900 text-emerald-300 font-mono text-[11px]">sudo fail2ban-client status sshd</code>
+                        <p>Untuk membuka blokir IP tertentu secara manual:</p>
+                        <code class="block p-2 rounded-lg bg-slate-900 text-amber-300 font-mono text-[11px]">sudo fail2ban-client set sshd unbanip 185.220.101.42</code>
+                    </div>
+                </article>
+
+            </div>
+        </aside>
+    </main>
+
+    <!-- JAVASCRIPT: STATE ENGINE, THREE.JS 3D STUDIO RENDERER, & SOC TERMINAL -->
+    <script>
+        /**
+         * 1. STATE KONFIGURASI FAIL2BAN & TELEMETRI KEAMANAN
+         */
+        const f2bState = {
+            installed: true,
+            jailEnabled: true,
+            maxretry: 3,
+            findtime: 60, // detik simulasi
+            bantime: 25,  // detik simulasi
+            totalFailedCount: 0,
+            totalBannedEver: 0,
+            // Pelacakan per IP penyerang
+            attackers: {
+                '185.220.101.42': {
+                    ip: '185.220.101.42',
+                    label: 'Botnet Attacker #1',
+                    failedTimestamps: [],
+                    isBanned: false,
+                    banExpiresAt: 0,
+                    posZ: -2.6
+                },
+                '45.133.1.99': {
+                    ip: '45.133.1.99',
+                    label: 'Scanner Attacker #2',
+                    failedTimestamps: [],
+                    isBanned: false,
+                    banExpiresAt: 0,
+                    posZ: 2.6
+                }
+            },
+            fail2banLogs: [
+                'fail2ban.server [1420]: INFO Starting Fail2ban v1.0.2',
+                'fail2ban.jail   [1420]: INFO Creating new jail \'sshd\'',
+                'fail2ban.jail   [1420]: INFO Jail \'sshd\' started'
+            ]
+        };
+
+        function getLogTime() {
+            const now = new Date();
+            return now.toTimeString().split(' ')[0];
+        }
+
+        function getSyslogDate() {
+            const d = new Date();
+            const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+            return `${months[d.getMonth()]} ${String(d.getDate()).padStart(2,'0')} ${d.toTimeString().split(' ')[0]}`;
+        }
+
+        function pushF2bLog(msg) {
+            f2bState.fail2banLogs.push(`${new Date().toISOString().replace('T',' ').slice(0,19)},124 ${msg}`);
+            if (f2bState.fail2banLogs.length > 20) f2bState.fail2banLogs.shift();
+        }
+
+        /**
+         * 2. VISUALISASI 3D ENTERPRISE LIGHT STUDIO (THREE.JS)
+         */
+        let scene, camera, renderer, controls;
+        let serverTower, shieldDome, shieldWireframe;
+        let firewallWalls = {};   // Dinding pemblokir merah per attacker IP
+        let attackerMeshes = {};  // Node 3D attacker
+        let legitAdminMesh;       // Node 3D Admin Sah
+        let activeProjectiles = []; // Partikel paket data (hijau = sah, merah = serangan, pantulan = diblokir)
+        let shockwaves = [];        // Gelombang kejut biru/merah saat IP di-ban
+        const labelDomMap = {};
+
+        function init3DScene() {
+            const container = document.getElementById('three-canvas');
+            const labelsContainer = document.getElementById('scene-labels');
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xF1F5F9); // Studio Light Grey
+
+            camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
+            camera.position.set(0, 8.2, 13.5);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.06;
+            controls.minDistance = 7;
+            controls.maxDistance = 24;
+            controls.maxPolarAngle = Math.PI / 2.05;
+
+            // Pencahayaan Studio Cerah & Tajam
+            const hemiLight = new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 0.9);
+            scene.add(hemiLight);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.95);
+            dirLight.position.set(6, 14, 8);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 1024;
+            dirLight.shadow.mapSize.height = 1024;
+            scene.add(dirLight);
+
+            // Lantai Grid Arsitektur Terang
+            const floorGeo = new THREE.PlaneGeometry(28, 18);
+            const floorMat = new THREE.MeshStandardMaterial({ color: 0xE2E8F0, roughness: 0.85 });
+            const floor = new THREE.Mesh(floorGeo, floorMat);
+            floor.rotation.x = -Math.PI / 2;
+            floor.position.y = -1.5;
+            floor.receiveShadow = true;
+            scene.add(floor);
+
+            const grid = new THREE.GridHelper(24, 24, 0x94A3B8, 0xCBD5E1);
+            grid.position.y = -1.49;
+            scene.add(grid);
+
+            // A. SERVER INTI PERUSAHAAN DI KANAN (X = +4.2)
+            const serverGroup = new THREE.Group();
+            serverGroup.position.set(4.2, 0, 0);
+            scene.add(serverGroup);
+
+            const towerGeo = new THREE.BoxGeometry(1.8, 2.8, 1.8);
+            const towerMat = new THREE.MeshStandardMaterial({
+                color: 0x1E293B,
+                roughness: 0.3,
+                metalness: 0.6
+            });
+            serverTower = new THREE.Mesh(towerGeo, towerMat);
+            serverTower.castShadow = true;
+            serverGroup.add(serverTower);
+
+            // Strip LED Biru pada Server Rack
+            const ledGeo = new THREE.BoxGeometry(1.86, 0.14, 1.86);
+            const ledMat = new THREE.MeshBasicMaterial({ color: 0x2563EB });
+            [-0.7, 0, 0.7].forEach(yPos => {
+                const strip = new THREE.Mesh(ledGeo, ledMat);
+                strip.position.y = yPos;
+                serverGroup.add(strip);
+            });
+
+            // KUBAH PERISAI FAIL2BAN (Geodesic Shield mengelilingi Server)
+            const shieldGeo = new THREE.IcosahedronGeometry(2.55, 1);
+            const shieldMat = new THREE.MeshPhongMaterial({
+                color: 0x2563EB,
+                transparent: true,
+                opacity: 0.16,
+                shininess: 90
+            });
+            shieldDome = new THREE.Mesh(shieldGeo, shieldMat);
+            serverGroup.add(shieldDome);
+
+            const shieldWireGeo = new THREE.IcosahedronGeometry(2.58, 1);
+            const shieldWireMat = new THREE.MeshBasicMaterial({
+                color: 0x2563EB,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.45
+            });
+            shieldWireframe = new THREE.Mesh(shieldWireGeo, shieldWireMat);
+            serverGroup.add(shieldWireframe);
+
+            createSceneLabel('server', 'SSH SERVER (:22) + FAIL2BAN', 'bg-blue-900 text-white border-blue-500');
+
+            // B. NODE ADMIN SAH (X = -5.2, Z = 0)
+            const adminGeo = new THREE.CylinderGeometry(0.65, 0.65, 1.2, 24);
+            const adminMat = new THREE.MeshStandardMaterial({ color: 0x059669, roughness: 0.3 });
+            legitAdminMesh = new THREE.Mesh(adminGeo, adminMat);
+            legitAdminMesh.position.set(-5.2, -0.4, 0);
+            legitAdminMesh.castShadow = true;
+            scene.add(legitAdminMesh);
+
+            createSceneLabel('admin', 'Admin Sah (192.168.1.10)', 'bg-emerald-50 text-emerald-900 border-emerald-400');
+
+            // C. NODE ATTACKER BOTNET & DINDING BLOKIR FIREWALL
+            Object.keys(f2bState.attackers).forEach(ip => {
+                const att = f2bState.attackers[ip];
+
+                // Node Penyerang (Prisma Merah)
+                const attGeo = new THREE.OctahedronGeometry(0.85, 0);
+                const attMat = new THREE.MeshStandardMaterial({ color: 0xDC2626, roughness: 0.35 });
+                const attMesh = new THREE.Mesh(attGeo, attMat);
+                attMesh.position.set(-5.2, -0.2, att.posZ);
+                attMesh.castShadow = true;
+                scene.add(attMesh);
+                attackerMeshes[ip] = attMesh;
+
+                // Dinding Firewall Pemblokir (Muncul saat IP di-BAN)
+                const wallGeo = new THREE.BoxGeometry(0.28, 2.3, 2.1);
+                const wallMat = new THREE.MeshPhongMaterial({
+                    color: 0xDC2626,
+                    transparent: true,
+                    opacity: 0.78,
+                    emissive: 0x991B1B,
+                    emissiveIntensity: 0.35
+                });
+                const wallMesh = new THREE.Mesh(wallGeo, wallMat);
+                wallMesh.position.set(-2.3, -0.25, att.posZ);
+                wallMesh.visible = false;
+                scene.add(wallMesh);
+                firewallWalls[ip] = wallMesh;
+
+                createSceneLabel(ip, `Attacker: ${ip}`, 'bg-white text-slate-900 border-red-400');
+            });
+
+            window.addEventListener('resize', handleResize3D);
+        }
+
+        function createSceneLabel(id, text, colorClasses) {
+            const el = document.createElement('div');
+            el.className = `scene-badge px-2.5 py-1 rounded-lg border text-[11px] font-mono font-bold shadow-sm ${colorClasses}`;
+            el.innerText = text;
+            document.getElementById('scene-labels').appendChild(el);
+            labelDomMap[id] = el;
+        }
+
+        function handleResize3D() {
+            const container = document.getElementById('three-canvas');
+            if (!container || !renderer || !camera) return;
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+
+        function resetCamera3D() {
+            camera.position.set(0, 8.2, 13.5);
+            controls.target.set(0, 0, 0);
+            controls.update();
+        }
+
+        // Menembakkan partikel visual 3D (Paket Sah atau Serangan)
+        function spawn3DProjectile(type, sourceIp = null) {
+            const isLegit = type === 'legit';
+            const geo = new THREE.SphereGeometry(isLegit ? 0.18 : 0.2, 12, 12);
+            const mat = new THREE.MeshBasicMaterial({
+                color: isLegit ? 0x059669 : 0xDC2626
+            });
+            const mesh = new THREE.Mesh(geo, mat);
+
+            let startZ = 0;
+            if (!isLegit && sourceIp && f2bState.attackers[sourceIp]) {
+                startZ = f2bState.attackers[sourceIp].posZ;
+            }
+
+            mesh.position.set(-4.8, -0.2, startZ);
+            scene.add(mesh);
+
+            activeProjectiles.push({
+                mesh,
+                type,
+                sourceIp,
+                startZ,
+                progress: 0,
+                bounced: false,
+                bounceVel: new THREE.Vector3()
+            });
+        }
+
+        // Efek gelombang kejut saat Fail2ban memblokir IP
+        function spawnBanShockwave(zPos) {
+            const ringGeo = new THREE.RingGeometry(0.4, 0.7, 32);
+            const ringMat = new THREE.MeshBasicMaterial({
+                color: 0xDC2626,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.9
+            });
+            const ring = new THREE.Mesh(ringGeo, ringMat);
+            ring.position.set(-2.3, -0.2, zPos);
+            ring.rotation.y = Math.PI / 2;
+            scene.add(ring);
+            shockwaves.push({ mesh: ring, mat: ringMat, life: 1.0 });
+        }
+
+        // Sinkronisasi posisi label HTML 2D dengan koordinat 3D
+        function update3DLabels() {
+            const container = document.getElementById('three-canvas');
+            const wHalf = container.clientWidth / 2;
+            const hHalf = container.clientHeight / 2;
+
+            const projectToScreen = (vec3, domEl) => {
+                if (!domEl) return;
+                const p = vec3.clone().project(camera);
+                domEl.style.left = `${(p.x * wHalf) + wHalf}px`;
+                domEl.style.top = `${-(p.y * hHalf) + hHalf}px`;
+            };
+
+            projectToScreen(new THREE.Vector3(4.2, 2.3, 0), labelDomMap['server']);
+            projectToScreen(new THREE.Vector3(-5.2, 0.7, 0), labelDomMap['admin']);
+
+            const now = Date.now();
+            Object.keys(f2bState.attackers).forEach(ip => {
+                const att = f2bState.attackers[ip];
+                const lbl = labelDomMap[ip];
+                projectToScreen(new THREE.Vector3(-5.2, 0.9, att.posZ), lbl);
+
+                if (att.isBanned) {
+                    const rem = Math.max(0, Math.ceil((att.banExpiresAt - now) / 1000));
+                    lbl.className = 'scene-badge px-2.5 py-1 rounded-lg border text-[11px] font-mono font-bold shadow-md bg-red-600 text-white border-red-800';
+                    lbl.innerHTML = `<i class="fa-solid fa-ban mr-1"></i>BANNED (${rem}s) - ${ip}`;
+                } else {
+                    const fails = att.failedTimestamps.length;
+                    lbl.className = 'scene-badge px-2.5 py-1 rounded-lg border text-[11px] font-mono font-bold shadow-sm bg-white text-slate-900 border-red-400';
+                    lbl.innerHTML = `${ip} <span class="text-amber-700">[Gagal: ${fails}/${f2bState.maxretry}]</span>`;
+                }
+            });
+        }
+
+        // Loop Render 60fps
+        function animate3D() {
+            requestAnimationFrame(animate3D);
+
+            const now = Date.now();
+            const time = now * 0.001;
+
+            // Rotasi Perisai Fail2ban jika Jail Aktif
+            if (shieldDome && shieldWireframe) {
+                shieldDome.visible = f2bState.jailEnabled;
+                shieldWireframe.visible = f2bState.jailEnabled;
+                if (f2bState.jailEnabled) {
+                    shieldDome.rotation.y += 0.008;
+                    shieldWireframe.rotation.y -= 0.006;
+                }
+            }
+
+            // Cek kedaluwarsa bantime & update dinding firewall 3D
+            let anyBanned = false;
+            Object.keys(f2bState.attackers).forEach(ip => {
+                const att = f2bState.attackers[ip];
+                // Bersihkan timestamp gagal yang sudah lewat dari jendela findtime
+                att.failedTimestamps = att.failedTimestamps.filter(ts => (now - ts) <= f2bState.findtime * 1000);
+
+                if (att.isBanned && now >= att.banExpiresAt) {
+                    att.isBanned = false;
+                    att.failedTimestamps = [];
+                    pushF2bLog(`fail2ban.actions [1420]: NOTICE  [sshd] Unban ${ip}`);
+                    appendSocTerminal(`<span class="text-emerald-400">[UNBAN]</span> Durasi <b>bantime</b> selesai. Alamat IP <span class="text-white font-bold">${ip}</span> otomatis dihapus dari blokir firewall.`);
+                }
+
+                if (att.isBanned) anyBanned = true;
+
+                // Tampilkan/sembunyikan dinding firewall merah
+                if (firewallWalls[ip]) {
+                    firewallWalls[ip].visible = att.isBanned;
+                }
+                if (attackerMeshes[ip]) {
+                    attackerMeshes[ip].rotation.y += att.isBanned ? 0.005 : 0.03;
+                }
+            });
+
+            // Ubah warna perisai jika sedang memblokir ancaman
+            if (shieldWireframe && f2bState.jailEnabled) {
+                shieldWireframe.material.color.setHex(anyBanned ? 0xDC2626 : 0x2563EB);
+                shieldDome.material.color.setHex(anyBanned ? 0xDC2626 : 0x2563EB);
+            }
+
+            // Animasi Proyektil Paket Data
+            for (let i = activeProjectiles.length - 1; i >= 0; i--) {
+                const p = activeProjectiles[i];
+
+                if (p.bounced) {
+                    p.mesh.position.add(p.bounceVel);
+                    p.bounceVel.y -= 0.015;
+                    p.mesh.scale.multiplyScalar(0.93);
+                    if (p.mesh.scale.x < 0.08) {
+                        scene.remove(p.mesh);
+                        activeProjectiles.splice(i, 1);
+                    }
+                    continue;
+                }
+
+                p.progress += 0.035;
+                const currentX = THREE.MathUtils.lerp(-4.8, 3.6, p.progress);
+                const currentZ = THREE.MathUtils.lerp(p.startZ, 0, p.progress);
+                p.mesh.position.set(currentX, -0.2 + Math.sin(p.progress * Math.PI) * 0.35, currentZ);
+
+                // Jika serangan menghantam Dinding Firewall Merah pada X = -2.3
+                if (p.type === 'attack' && p.sourceIp && f2bState.attackers[p.sourceIp]?.isBanned && currentX >= -2.45) {
+                    p.bounced = true;
+                    p.bounceVel.set(-0.14, 0.14, (Math.random() - 0.5) * 0.15);
+                    continue;
+                }
+
+                if (p.progress >= 1) {
+                    scene.remove(p.mesh);
+                    activeProjectiles.splice(i, 1);
+                }
+            }
+
+            // Animasi Shockwave Pemblokiran
+            for (let i = shockwaves.length - 1; i >= 0; i--) {
+                const sw = shockwaves[i];
+                sw.life -= 0.03;
+                const s = 1 + (1 - sw.life) * 3.5;
+                sw.mesh.scale.set(s, s, 1);
+                sw.mat.opacity = sw.life;
+                if (sw.life <= 0) {
+                    scene.remove(sw.mesh);
+                    shockwaves.splice(i, 1);
+                }
+            }
+
+            controls.update();
+            update3DLabels();
+            updateTelemetryUI();
+            renderer.render(scene, camera);
+        }
+
+        /**
+         * 3. LOGIKA SIMULASI SERANGAN & DETEKSI FAIL2BAN
+         */
+        function appendSocTerminal(html) {
+            const term = document.getElementById('soc-terminal');
+            const row = document.createElement('div');
+            row.innerHTML = html;
+            term.appendChild(row);
+            term.scrollTop = term.scrollHeight;
+        }
+
+        function clearSocTerminal() {
+            document.getElementById('soc-terminal').innerHTML = '';
+        }
+
+        function focusDocCard(cardId) {
+            document.querySelectorAll('.doc-card').forEach(c => c.classList.remove('edu-card-active'));
+            const el = document.getElementById(cardId);
+            if (el) {
+                el.classList.add('edu-card-active');
+                el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        }
+
+        // Simulasi Login Admin Sah
+        function simulateLegitLogin() {
+            spawn3DProjectile('legit');
+            focusDocCard('doc-q2');
+            appendSocTerminal(`<span class="text-slate-400">${getSyslogDate()}</span> server sshd[3102]: <span class="text-emerald-400 font-semibold">Accepted publickey for sysadmin from 192.168.1.10 port 51820 ssh2</span> (Koneksi sah diizinkan).`);
+        }
+
+        // Simulasi 1x Percobaan Login Gagal dari Attacker
+        function simulateSingleFailedLogin(customIp = null) {
+            const ip = customIp || document.getElementById('attacker-select').value;
+            const att = f2bState.attackers[ip];
+            if (!att) return;
+
+            spawn3DProjectile('attack', ip);
+            focusDocCard('doc-q1');
+
+            // Jika IP sudah di-ban, paket langsung ditolak firewall
+            if (att.isBanned) {
+                appendSocTerminal(`<span class="text-red-400 font-bold">[FIREWALL DROP]</span> Paket SYN dari <span class="text-white">${ip}</span> ke port 22 diblokir langsung oleh aturan <span class="text-amber-300">f2b-sshd</span>!`);
+                return;
+            }
+
+            const now = Date.now();
+            f2bState.totalFailedCount++;
+            att.failedTimestamps.push(now);
+            // Filter sesuai jendela findtime
+            att.failedTimestamps = att.failedTimestamps.filter(ts => (now - ts) <= f2bState.findtime * 1000);
+
+            const port = Math.floor(40000 + Math.random() * 20000);
+            appendSocTerminal(`<span class="text-slate-400">${getSyslogDate()}</span> server sshd[3199]: <span class="text-amber-400">Failed password for invalid user admin from ${ip} port ${port} ssh2</span>`);
+
+            if (!f2bState.jailEnabled) {
+                appendSocTerminal(`<span class="text-rose-400">[PERINGATAN]</span> Proteksi Jail <code>[sshd]</code> sedang NONAKTIF! Server rentan terhadap Brute Force (${att.failedTimestamps.length}x gagal).`);
+                return;
+            }
+
+            pushF2bLog(`fail2ban.filter [1420]: INFO    [sshd] Found ${ip} - ${getLogTime()}`);
+            appendSocTerminal(`<span class="text-sky-400">[fail2ban.filter]</span> [sshd] Found <span class="text-white font-semibold">${ip}</span> (Percobaan gagal: <span class="text-amber-300 font-bold">${att.failedTimestamps.length}/${f2bState.maxretry}</span> dalam ${f2bState.findtime}s)`);
+
+            // Cek apakah mencapai ambang batas maxretry
+            if (att.failedTimestamps.length >= f2bState.maxretry) {
+                banIpAddress(ip);
+            }
+        }
+
+        // Eksekusi Pemblokiran IP (BAN)
+        function banIpAddress(ip) {
+            const att = f2bState.attackers[ip];
+            if (!att || att.isBanned) return;
+
+            att.isBanned = true;
+            att.banExpiresAt = Date.now() + (f2bState.bantime * 1000);
+            f2bState.totalBannedEver++;
+
+            spawnBanShockwave(att.posZ);
+            focusDocCard('doc-q5');
+
+            pushF2bLog(`fail2ban.actions [1420]: NOTICE  [sshd] Ban ${ip}`);
+            appendSocTerminal(`
+                <div class="p-2 my-1 rounded bg-red-950/80 border border-red-500/60 text-red-200">
+                    <span class="text-red-400 font-bold"><i class="fa-solid fa-shield-virus mr-1"></i>[fail2ban.actions] NOTICE [sshd] Ban ${ip}</span><br>
+                    Batas <b>maxretry=${f2bState.maxretry}</b> terlampaui! Firewall memblokir akses port 22 untuk IP <b>${ip}</b> selama <b>${f2bState.bantime} detik</b>.
+                </div>
+            `);
+            updateTelemetryUI();
+        }
+
+        // Gelombang Serangan Brute Force Otomatis
+        function triggerBruteForceWave() {
+            const ip = document.getElementById('attacker-select').value;
+            const totalBurst = f2bState.maxretry + 2; // Mengirim lebih dari maxretry untuk membuktikan efek pantulan blokir
+            appendSocTerminal(`<span class="text-red-400 font-bold">[ALERT]</span> Mendeteksi gelombang serangan Brute Force SSH dari <span class="text-white">${ip}</span> (${totalBurst} percobaan cepat)...`);
+
+            for (let i = 0; i < totalBurst; i++) {
+                setTimeout(() => {
+                    simulateSingleFailedLogin(ip);
+                }, i * 480);
+            }
+        }
+
+        // Unban IP secara manual
+        function unbanIpAddress(ip) {
+            const att = f2bState.attackers[ip];
+            if (!att || !att.isBanned) return;
+
+            att.isBanned = false;
+            att.failedTimestamps = [];
+            att.banExpiresAt = 0;
+
+            focusDocCard('doc-q6');
+            pushF2bLog(`fail2ban.actions [1420]: NOTICE  [sshd] Unban ${ip}`);
+            appendSocTerminal(`<span class="text-emerald-400 font-bold">root@soc-server:~#</span> <span class="text-white">sudo fail2ban-client set sshd unbanip ${ip}</span>`);
+            appendSocTerminal(`<span class="text-emerald-300">1 (IP ${ip} berhasil dihapus dari daftar blokir sshd)</span>`);
+            updateTelemetryUI();
+        }
+
+        /**
+         * 4. PENGELOLAAN KONFIGURASI JAIL.LOCAL & PERINTAH CLI
+         */
+        function updateJailConfig() {
+            f2bState.maxretry = parseInt(document.getElementById('slider-maxretry').value, 10);
+            f2bState.findtime = parseInt(document.getElementById('slider-findtime').value, 10);
+            f2bState.bantime = parseInt(document.getElementById('slider-bantime').value, 10);
+
+            document.getElementById('val-maxretry').innerText = `${f2bState.maxretry} kali`;
+            document.getElementById('val-findtime').innerText = `${f2bState.findtime}s`;
+            document.getElementById('val-bantime').innerText = `${f2bState.bantime}s`;
+
+            renderJailCodePreview();
+            focusDocCard('doc-q5');
+        }
+
+        function toggleSshdJail() {
+            f2bState.jailEnabled = !f2bState.jailEnabled;
+            const btn = document.getElementById('btn-toggle-jail');
+            const btnText = document.getElementById('toggle-jail-text');
+            const badge = document.getElementById('header-jail-badge');
+
+            if (f2bState.jailEnabled) {
+                btn.className = 'col-span-2 px-3 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition cursor-pointer';
+                btnText.innerText = 'Proteksi [sshd]: AKTIF (enabled = true)';
+                badge.className = 'px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold';
+                badge.innerText = 'ENABLED (PORT 22)';
+                appendSocTerminal(`<span class="text-emerald-400">[CONFIG]</span> Jail <b>[sshd]</b> diaktifkan (<code>enabled = true</code>). Perisai pertahanan 3D menyala.`);
+            } else {
+                btn.className = 'col-span-2 px-3 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition cursor-pointer';
+                btnText.innerText = 'Proteksi [sshd]: NONAKTIF (enabled = false)';
+                badge.className = 'px-2 py-0.5 rounded-md bg-red-100 text-red-800 border border-red-300 font-bold';
+                badge.innerText = 'DISABLED (VULNERABLE)';
+                appendSocTerminal(`<span class="text-amber-400">[CONFIG]</span> Jail <b>[sshd]</b> dinonaktifkan (<code>enabled = false</code>). Server tidak terlindungi dari Brute Force!`);
+            }
+
+            renderJailCodePreview();
+            focusDocCard('doc-q4');
+        }
+
+        function renderJailCodePreview() {
+            const codeBox = document.getElementById('jail-code-preview');
+            const enabledColor = f2bState.jailEnabled ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold';
+            codeBox.innerHTML = `<span class="text-slate-500"># Konfigurasi Lokal Fail2ban (/etc/fail2ban/jail.local)</span>
+<span class="text-sky-400 font-bold">[DEFAULT]</span>
+<span class="text-slate-300">ignoreip = 127.0.0.1/8 ::1 192.168.1.10</span>
+<span class="text-slate-300">bantime  = <span class="text-rose-400 font-bold">${f2bState.bantime}s</span></span>
+<span class="text-slate-300">findtime = <span class="text-amber-300 font-bold">${f2bState.findtime}s</span></span>
+<span class="text-slate-300">maxretry = <span class="text-blue-400 font-bold">${f2bState.maxretry}</span></span>
+<span class="text-slate-300">banaction = iptables-multiport</span>
+
+<span class="text-sky-400 font-bold">[sshd]</span>
+<span class="text-slate-300">enabled  = <span class="${enabledColor}">${f2bState.jailEnabled}</span></span>
+<span class="text-slate-300">port     = ssh</span>
+<span class="text-slate-300">filter   = sshd</span>
+<span class="text-slate-300">logpath  = /var/log/auth.log</span>`;
+        }
+
+        function runSetupCommand(step) {
+            if (step === 'install') {
+                focusDocCard('doc-q3');
+                appendSocTerminal(`<span class="text-emerald-400 font-bold">root@soc-server:~#</span> <span class="text-white">sudo apt update && sudo apt install fail2ban -y</span>`);
+                appendSocTerminal(`<span class="text-slate-300">Setting up fail2ban (1.0.2-3ubuntu0.1) ... Created symlink /etc/systemd/system/multi-user.target.wants/fail2ban.service.</span>`);
+            } else if (step === 'copy-jail') {
+                focusDocCard('doc-q4');
+                appendSocTerminal(`<span class="text-emerald-400 font-bold">root@soc-server:~#</span> <span class="text-white">sudo cp /etc/fail2ban/jail.conf /etc/fail2ban/jail.local</span>`);
+                appendSocTerminal(`<span class="text-slate-400 italic">[OK] File /etc/fail2ban/jail.local siap dikonfigurasi secara aman.</span>`);
+            } else if (step === 'reload-f2b') {
+                focusDocCard('doc-q4');
+                appendSocTerminal(`<span class="text-emerald-400 font-bold">root@soc-server:~#</span> <span class="text-white">sudo systemctl reload fail2ban</span>`);
+                appendSocTerminal(`<span class="text-emerald-400">[OK] Konfigurasi jail.local berhasil dimuat ulang tanpa memutus sesi aktif.</span>`);
+            }
+        }
+
+        function executeClientCommand(cmdType) {
+            const bannedList = Object.values(f2bState.attackers).filter(a => a.isBanned).map(a => a.ip);
+            const totalCurrentFailed = Object.values(f2bState.attackers).reduce((acc, a) => acc + a.failedTimestamps.length, 0);
+
+            if (cmdType === 'status-all') {
+                focusDocCard('doc-q6');
+                appendSocTerminal(`<span class="text-emerald-400 font-bold">root@soc-server:~#</span> <span class="text-white">sudo fail2ban-client status</span>`);
+                appendSocTerminal(`
+                    <div class="pl-2 border-l-2 border-blue-500 text-slate-200 my-1">
+                        <div>Status</div>
+                        <div>|- Number of jail:      ${f2bState.jailEnabled ? '1' : '0'}</div>
+                        <div>\`- Jail list:           ${f2bState.jailEnabled ? '<span class="text-emerald-400 font-bold">sshd</span>' : '<span class="text-slate-500">none</span>'}</div>
+                    </div>
+                `);
+            } else if (cmdType === 'status-sshd') {
+                focusDocCard('doc-q6');
+                appendSocTerminal(`<span class="text-emerald-400 font-bold">root@soc-server:~#</span> <span class="text-white">sudo fail2ban-client status sshd</span>`);
+                if (!f2bState.jailEnabled) {
+                    appendSocTerminal(`<span class="text-rose-400">ERROR: NOK: ('sshd',) — Jail sshd sedang tidak aktif!</span>`);
+                    return;
+                }
+                appendSocTerminal(`
+                    <div class="pl-2 border-l-2 border-emerald-500 text-slate-200 my-1">
+                        <div>Status for the jail: <span class="text-cyan-400 font-bold">sshd</span></div>
+                        <div>|- Filter</div>
+                        <div>|  |- Currently failed: <span class="text-amber-300 font-bold">${totalCurrentFailed}</span></div>
+                        <div>|  |- Total failed:     ${f2bState.totalFailedCount}</div>
+                        <div>|  \`- File list:        /var/log/auth.log</div>
+                        <div>\`- Actions</div>
+                        <div>   |- Currently banned: <span class="text-red-400 font-bold">${bannedList.length}</span></div>
+                        <div>   |- Total banned:     ${f2bState.totalBannedEver}</div>
+                        <div>   \`- Banned IP list:   <span class="text-red-300 font-bold">${bannedList.length > 0 ? bannedList.join(' ') : '(Kosong)'}</span></div>
+                    </div>
+                `);
+            } else if (cmdType === 'tail-log') {
+                focusDocCard('doc-q6');
+                appendSocTerminal(`<span class="text-emerald-400 font-bold">root@soc-server:~#</span> <span class="text-white">sudo tail -n 5 /var/log/fail2ban.log</span>`);
+                f2bState.fail2banLogs.slice(-5).forEach(line => {
+                    appendSocTerminal(`<div class="text-slate-300">${line}</div>`);
+                });
+            }
+        }
+
+        // Update UI Tabel IP Diblokir & Angka Telemetri
+        function updateTelemetryUI() {
+            const bannedEntries = Object.values(f2bState.attackers).filter(a => a.isBanned);
+            document.getElementById('stat-failed').innerText = f2bState.totalFailedCount;
+            document.getElementById('stat-banned').innerText = bannedEntries.length;
+
+            const listContainer = document.getElementById('banned-ips-list');
+            if (bannedEntries.length === 0) {
+                listContainer.innerHTML = `<div class="col-span-full text-xs text-slate-500 italic bg-white px-3 py-2 rounded-lg border border-slate-200">Tidak ada alamat IP yang sedang diblokir saat ini.</div>`;
+                return;
+            }
+
+            const now = Date.now();
+            listContainer.innerHTML = bannedEntries.map(att => {
+                const remSec = Math.max(0, Math.ceil((att.banExpiresAt - now) / 1000));
+                return `
+                    <div class="flex items-center justify-between bg-white px-3 py-2 rounded-xl border border-red-300 shadow-sm">
+                        <div>
+                            <div class="text-xs font-mono font-bold text-red-700">${att.ip}</div>
+                            <div class="text-[11px] text-slate-600">Sisa bantime: <span class="font-mono font-bold text-slate-900">${remSec}d</span></div>
+                        </div>
+                        <button onclick="unbanIpAddress('${att.ip}')" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-700 text-white text-[11px] font-mono font-semibold cursor-pointer transition">
+                            Unban IP
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function applyQuickSetup() {
+            if (!f2bState.jailEnabled) toggleSshdJail();
+            document.getElementById('slider-maxretry').value = 3;
+            document.getElementById('slider-findtime').value = 60;
+            document.getElementById('slider-bantime').value = 30;
+            updateJailConfig();
+            appendSocTerminal(`<span class="text-blue-400 font-bold">[AUTO-SETUP]</span> Profil keamanan optimal diterapkan: <code>[sshd] enabled=true</code>, <code>maxretry=3</code>, <code>findtime=60s</code>, <code>bantime=30s</code>.`);
+        }
+
+        function resetAllSimulation() {
+            f2bState.totalFailedCount = 0;
+            f2bState.totalBannedEver = 0;
+            Object.values(f2bState.attackers).forEach(att => {
+                att.isBanned = false;
+                att.failedTimestamps = [];
+                att.banExpiresAt = 0;
+            });
+            updateTelemetryUI();
+            resetCamera3D();
+            appendSocTerminal(`<span class="text-slate-400">[RESET]</span> Seluruh status blokir dan penghitung serangan telah di-reset ke kondisi awal.`);
+        }
+
+        // Input CLI Terminal Manual
+        document.getElementById('soc-terminal-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const input = document.getElementById('soc-terminal-input');
+            const raw = input.value.trim();
+            if (!raw) return;
+
+            input.value = '';
+            const clean = raw.replace(/^sudo\s+/, '');
+
+            if (clean === 'clear') {
+                clearSocTerminal();
+                return;
+            }
+            if (clean === 'help') {
+                appendSocTerminal(`<span class="text-emerald-400 font-bold">root@soc-server:~#</span> <span class="text-white">${raw}</span>`);
+                appendSocTerminal(`
+                    <div class="text-sky-300">Perintah terminal yang tersedia:</div>
+                    <div class="text-slate-300">• fail2ban-client status</div>
+                    <div class="text-slate-300">• fail2ban-client status sshd</div>
+                    <div class="text-slate-300">• fail2ban-client set sshd unbanip [IP]</div>
+                    <div class="text-slate-300">• tail -n 5 /var/log/fail2ban.log</div>
+                `);
+                return;
+            }
+            if (clean === 'fail2ban-client status') {
+                executeClientCommand('status-all');
+                return;
+            }
+            if (clean === 'fail2ban-client status sshd') {
+                executeClientCommand('status-sshd');
+                return;
+            }
+            if (clean.startsWith('fail2ban-client set sshd unbanip ')) {
+                const targetIp = clean.split(/\s+/).pop();
+                if (f2bState.attackers[targetIp]) {
+                    unbanIpAddress(targetIp);
+                } else {
+                    appendSocTerminal(`<span class="text-emerald-400 font-bold">root@soc-server:~#</span> <span class="text-white">${raw}</span>`);
+                    appendSocTerminal(`<span class="text-amber-400">IP ${targetIp} tidak ditemukan dalam daftar jail sshd.</span>`);
+                }
+                return;
+            }
+            if (clean.includes('fail2ban.log')) {
+                executeClientCommand('tail-log');
+                return;
+            }
+
+            appendSocTerminal(`<span class="text-emerald-400 font-bold">root@soc-server:~#</span> <span class="text-white">${raw}</span>`);
+            appendSocTerminal(`<span class="text-rose-400">Perintah tidak dikenali. Ketik <b>help</b> untuk melihat daftar perintah Fail2ban.</span>`);
+        });
+
+        // Inisialisasi saat halaman dimuat
+        window.onload = function () {
+            init3DScene();
+            renderJailCodePreview();
+            updateTelemetryUI();
+            animate3D();
+            focusDocCard('doc-q1');
+        };
+    </script>
+</body>
+</html>
