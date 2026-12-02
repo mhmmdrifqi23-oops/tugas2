@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fail2ban Lab 3D – Keamanan SSH dari Brute Force</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0b1b3a;--mut:#4d5f82;--paper:#f2f6ff;--card:#fff;--line:#c9d8ff;--blue:#2457ff;--pink:#ff2e88;--lime:#00b956;--amb:#ffb000;--red:#ff3b30;--cyan:#00a8f0;
+--ui:"Sora","Segoe UI",system-ui,sans-serif;--mono:"JetBrains Mono",Consolas,"DejaVu Sans Mono",monospace}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--paper);color:var(--ink);font:14px/1.55 var(--ui);display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:14px;justify-content:space-between;padding:10px 18px;background:var(--ink);color:#fff;border-bottom:4px solid var(--pink)}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:38px;height:38px;border-radius:10px;background:conic-gradient(from 200deg,var(--blue),var(--cyan),var(--lime),var(--amb),var(--pink),var(--blue));display:grid;place-items:center}
+.logo::after{content:"";width:16px;height:16px;border-radius:5px;background:var(--ink)}
+h1{margin:0;font-size:18px;font-weight:800;letter-spacing:-.2px}
+.brand p{margin:0;font-size:12px;color:#aebfe8}
+#kpi{display:flex;flex-wrap:wrap;gap:8px}
+.k{background:#fff;color:var(--ink);border-radius:8px;padding:4px 12px;min-width:112px;border-bottom:4px solid var(--c,var(--blue))}
+.k small{display:block;font-size:11px;color:var(--mut)}.k b{font-size:17px;font-weight:800;font-family:var(--mono)}
+#prot{font-size:13px!important}
+main{flex:1;min-height:0;display:grid;grid-template-columns:1fr 460px;gap:12px;padding:12px}
+#left{display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0}
+#stage{position:relative;flex:1;min-height:320px;border-radius:14px;overflow:hidden;border:2px solid var(--line);background:linear-gradient(160deg,#dfeaff 0,#f7faff 55%,#ffe6f1 100%)}
+canvas{display:block;width:100%;height:100%}
+#feed{position:absolute;left:10px;bottom:10px;max-width:min(560px,92%);background:#ffffffee;border:2px solid var(--ink);border-radius:8px;padding:6px 10px;font:11.5px/1.5 var(--mono)}
+#feed div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#legend{position:absolute;right:10px;top:10px;background:#ffffffee;border:2px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px}
+#legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+#clock{position:absolute;left:10px;top:10px;background:var(--ink);color:#fff;border-radius:8px;padding:4px 10px;font:12px var(--mono)}
+#termwrap{height:270px;border-radius:12px;overflow:hidden;border:2px solid var(--ink);background:#0a1024;display:flex;flex-direction:column}
+.th{background:var(--ink);color:#fff;padding:5px 12px;font:12px var(--mono);display:flex;gap:6px;align-items:center}
+.th i{width:10px;height:10px;border-radius:50%;display:inline-block}
+#term{flex:1;overflow:auto;padding:8px 12px;font:12.5px/1.5 var(--mono);color:#e6efff}
+.ln{white-space:pre-wrap;word-break:break-word}
+.p{color:#5dffa8}.g{color:#4dff9d}.r{color:#ff7a70}.y{color:#ffd24d}.d{color:#8aa0cf}.c{color:#4ddcff}.m{color:#ff7ab8}
+aside{display:flex;flex-direction:column;gap:12px;overflow:auto;min-height:0;padding-right:2px}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px}
+h2{font-size:14px;margin:0 0 8px;font-weight:800}
+.grp{margin:12px 0 6px;font-size:12px;font-weight:700;color:var(--c)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+button{font:600 12px var(--mono);text-align:left;color:var(--ink);background:#fff;border:2px solid var(--c,var(--ink));border-radius:8px;padding:7px 9px;cursor:pointer;transition:.12s}
+button:hover{background:var(--c,var(--ink));color:#fff}
+button:focus-visible{outline:3px solid var(--amb);outline-offset:2px}
+.wide{grid-column:1/-1}
+select{font:600 12px var(--mono);padding:6px;border:2px solid var(--red);border-radius:8px;background:#fff;color:var(--ink)}
+.sl{display:grid;grid-template-columns:86px 1fr 62px;gap:8px;align-items:center;margin:6px 0;font-size:12.5px}
+.sl output{font:700 12px var(--mono);text-align:right}
+input[type=range]{accent-color:var(--pink);width:100%}
+#rule{margin-top:8px;padding:8px 10px;border-radius:8px;background:#fff3d6;border-left:5px solid var(--amb);font-size:12.5px}
+.card{border:2px solid var(--line);border-radius:10px;margin-bottom:7px;background:#fff;transition:.2s}
+.hd{padding:9px 12px;cursor:pointer;font-weight:700;font-size:13px;display:flex;justify-content:space-between;gap:8px}
+.bd{display:none;padding:0 12px 12px;font-size:12.8px;color:#22345c}
+.card.open .bd{display:block}
+.card.hl{border-color:var(--blue);background:#eef3ff;box-shadow:0 0 0 4px #2457ff30}
+.card.hl .hd{color:var(--blue)}
+.bd p{margin:5px 0}.bd ul{margin:4px 0;padding-left:18px}
+code{font:12px var(--mono);background:#e4ecff;color:#0a2a8a;border-radius:4px;padding:1px 5px}
+pre{font:11.5px/1.5 var(--mono);background:#0a1024;color:#cfe3ff;padding:8px 10px;border-radius:8px;overflow:auto;margin:6px 0}
+table{border-collapse:collapse;width:100%;font-size:12px;margin:6px 0}th,td{border:1.5px solid var(--line);padding:4px 7px;text-align:left}th{background:#e4ecff}
+.flow{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:6px 0}.flow span{background:var(--blue);color:#fff;border-radius:6px;padding:2px 8px;font-size:12px}.flow span:nth-child(3){background:var(--pink)}.flow span:nth-child(5){background:var(--lime)}.flow b{color:var(--mut)}
+@media(max-width:960px){body{display:block;height:auto}main{display:block}#stage{height:62vh;margin-bottom:12px}#termwrap{margin-bottom:12px}aside{overflow:visible}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo"></span><div><h1>Fail2ban Lab 3D</h1><p>Simulasi keamanan SSH: brute force → deteksi → blokir otomatis</p></div></div>
+  <div id="kpi"></div>
+</header>
+<main>
+  <section id="left">
+    <div id="stage"><canvas id="cv"></canvas><div id="clock"></div>
+      <div id="legend"><div><i style="background:#ff3b30"></i>Penyerang (brute force)</div><div><i style="background:#00b956"></i>Admin sah</div><div><i style="background:#2457ff"></i>Shield Fail2ban</div><div><i style="background:#6b7a99"></i>IP diblokir</div></div>
+      <div id="feed"></div></div>
+    <div id="termwrap"><div class="th"><i style="background:#ff5f57"></i><i style="background:#ffbd2e"></i><i style="background:#28c840"></i>&nbsp;root@srv-linux: ~</div><div id="term" aria-live="polite"></div></div>
+  </section>
+  <aside>
+    <div class="panel" id="ctl">
+      <h2>Panel Kontrol</h2>
+      <div class="grp" style="--c:var(--blue)">Langkah 1 · Instalasi</div>
+      <div class="row" style="--c:var(--blue)"><button data-c="install">apt install fail2ban</button><button data-c="svc">systemctl status fail2ban</button></div>
+      <div class="grp" style="--c:var(--pink)">Langkah 2 · Aktifkan perlindungan SSH</div>
+      <div class="sl"><label for="mr">maxretry</label><input id="mr" type="range" min="2" max="10" value="5"><output id="mro"></output></div>
+      <div class="sl"><label for="ft">findtime</label><input id="ft" type="range" min="1" max="30" value="10"><output id="fto"></output></div>
+      <div class="sl"><label for="bt">bantime</label><input id="bt" type="range" min="1" max="60" value="10"><output id="bto"></output></div>
+      <div id="rule"></div>
+      <div class="row" style="--c:var(--pink);margin-top:8px"><button data-c="jail">Tulis jail.local + aktifkan sshd</button><button data-c="reload">fail2ban-client reload</button></div>
+      <div class="grp" style="--c:var(--cyan)">Langkah 3 · Pantau & periksa IP terblokir</div>
+      <div class="row" style="--c:var(--cyan)"><button data-c="status">fail2ban-client status</button><button data-c="sshd">fail2ban-client status sshd</button><button data-c="auth">tail /var/log/auth.log</button><button data-c="f2b">tail /var/log/fail2ban.log</button><button class="wide" data-c="ipt">iptables -L f2b-sshd -n</button></div>
+      <div class="grp" style="--c:var(--red)">Aksi & skenario</div>
+      <div class="row" style="--c:var(--red)"><select id="ipsel" aria-label="Pilih IP"></select><button data-c="unban">set sshd unbanip</button><button data-c="atk" id="atkb">Jeda serangan</button><button data-c="admin">Login admin sah</button><button class="wide" data-c="reset">Reset simulasi</button></div>
+    </div>
+    <div class="panel"><h2>Panel Edukasi: 6 Pertanyaan Tugas</h2><div id="edu"></div></div>
+  </aside>
+</main>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0'),rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+/* ============ STATE ============ */
+const ST={installed:false,jailOn:false,attack:true,simMin:0,base:Date.now(),draft:{mr:5,ft:10,bt:10},cfg:{mr:5,ft:10,bt:10},failed:0,jailFailed:0,bans:0,alarm:0,flash:0,auth:[],f2b:[],feed:[]};
+const prot=()=>ST.installed&&ST.jailOn;
+const ATT=['203.0.113.45','198.51.100.23','192.0.2.77','203.0.113.190'].map((ip,i)=>({ip,i,hits:[],banned:false,until:0,tf:0,tb:0,timer:.3+i*.35,users:['root','admin','ubuntu','test','oracle']}));
+const ADMIN='10.0.0.5';
+const dt0=()=>new Date(ST.base+ST.simMin*60000);
+const sl=d=>`${MON[d.getMonth()]} ${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+const fl=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())},${String(rnd(0,999)).padStart(3,'0')}`;
+const S=(c,t)=>`<span class="${c}">${t}</span>`;
+function feed(c,t){ST.feed.push([c,t]);if(ST.feed.length>5)ST.feed.shift();$('feed').innerHTML=ST.feed.map(([c,t])=>`<div style="color:${c}">${t}</div>`).join('')}
+function aLog(msg,c){const l=`${sl(dt0())} srv-linux sshd[${rnd(2000,9000)}]: ${msg}`;ST.auth.push(l);feed(c,l)}
+function fLog(lvl,msg,c='#00963f'){const l=`${fl(dt0())} fail2ban.${lvl==='NOTICE'?'actions':'filter'}  [812]: ${lvl.padEnd(7)} ${msg}`;ST.f2b.push(l);feed(c,l)}
+
+/* ============ ENGINE FAIL2BAN ============ */
+function onFail(a){
+ a.tf++;ST.failed++;ST.alarm=Math.min(1,ST.alarm+.3);
+ aLog(`Failed password for ${a.users[rnd(0,4)]} from ${a.ip} port ${rnd(30000,60000)} ssh2`,'#d6281f');
+ if(!prot())return;
+ ST.jailFailed++;fLog('INFO',`[sshd] Found ${a.ip} - ${sl(dt0())}`,'#b36b00');
+ a.hits.push(ST.simMin);a.hits=a.hits.filter(t=>ST.simMin-t<=ST.cfg.ft);
+ if(a.hits.length>=ST.cfg.mr&&!a.banned)ban(a)}
+function ban(a){a.banned=true;a.until=ST.simMin+ST.cfg.bt;a.tb++;ST.bans++;a.hits=[];a.flash=1;fLog('NOTICE',`[sshd] Ban ${a.ip}`,'#d6281f')}
+function unban(a,manual){a.banned=false;a.hits=[];a.flash=1;fLog('NOTICE',`[sshd] Unban ${a.ip}`,'#0b6fb8')}
+
+/* ============ TERMINAL ============ */
+const T=$('term');
+const out=(h,c='')=>{const d=document.createElement('div');d.className='ln '+c;d.innerHTML=h;T.appendChild(d);T.scrollTop=T.scrollHeight};
+const cmd=c=>out(S('p','root@srv-linux:~#')+' '+c);
+const nf=c=>out(`bash: ${c}: command not found`,'r');
+out(S('y','SKENARIO: server perusahaan menerima percobaan login SSH berulang dari IP yang tidak dikenal.'));
+out(S('d','Perhatikan titik merah di 3D menembaki port 22. Ikuti Langkah 1 → 3 di panel kanan untuk menghentikannya.\n'));
+
+const f2bDate=()=>sl(dt0());
+const C={
+ install(){cmd('sudo apt update && sudo apt install fail2ban -y');
+  if(ST.installed)return out('fail2ban is already the newest version (1.0.2-3ubuntu0.1).');
+  out('Reading package lists... Done\nBuilding dependency tree... Done\nThe following NEW packages will be installed:\n  fail2ban python3-pyinotify whois\n0 upgraded, 3 newly installed, 0 to remove and 0 not upgraded.\nGet:1 http://archive.ubuntu.com/ubuntu noble/universe amd64 fail2ban all 1.0.2-3ubuntu0.1 [409 kB]\nFetched 546 kB in 1s (612 kB/s)\nSetting up fail2ban (1.0.2-3ubuntu0.1) ...\nCreated symlink /etc/systemd/system/multi-user.target.wants/fail2ban.service → /usr/lib/systemd/system/fail2ban.service.');
+  out(S('d','# Fail2ban terpasang & daemon berjalan, tetapi belum ada jail sshd yang kita atur. Serangan belum dibendung.'));
+  ST.installed=true;ST.f2b.push(`${fl(dt0())} fail2ban.server [812]: INFO    Starting Fail2ban v1.0.2`);return[3]},
+ svc(){cmd('systemctl status fail2ban');
+  if(!ST.installed)return out('Unit fail2ban.service could not be found.','r');
+  out(`${S('g','●')} fail2ban.service - Fail2Ban Service\n     Loaded: loaded (/usr/lib/systemd/system/fail2ban.service; ${S('g','enabled')}; preset: enabled)\n     Active: ${S('g','<b>active (running)</b>')} since ${f2bDate()}\n       Docs: man:fail2ban(1)\n   Main PID: 812 (fail2ban-server)\n     CGroup: /system.slice/fail2ban.service\n             └─812 /usr/bin/python3 /usr/bin/fail2ban-server -xf start`);
+  out(S('d','# Tip: sudo systemctl enable --now fail2ban = aktif saat boot + jalan sekarang.'));return[3,2]},
+ jail(){cmd(`sudo tee /etc/fail2ban/jail.local &lt;&lt;'EOF'`);
+  if(!ST.installed){return out('tee: /etc/fail2ban/jail.local: No such file or directory\n'+S('y','# Instal Fail2ban dahulu (Langkah 1).'),'r')}
+  const d=ST.draft;
+  out(`[DEFAULT]\nignoreip = 127.0.0.1/8 ::1 10.0.0.0/24\nbanaction = iptables-multiport\n\n[sshd]\nenabled  = true\nport     = ssh\nfilter   = sshd\nlogpath  = /var/log/auth.log\nmaxretry = ${d.mr}\nfindtime = ${d.ft}m\nbantime  = ${d.bt}m\nEOF`,'y');
+  cmd('sudo systemctl restart fail2ban');
+  ST.cfg={...d};ST.jailOn=true;fLog('INFO',`Jail 'sshd' started`,'#0b6fb8');
+  out(S('g','# Jail sshd aktif. Fail2ban kini memantau /var/log/auth.log dan memblokir IP lewat iptables.'));return[4,5]},
+ reload(){cmd('sudo fail2ban-client reload');
+  if(!ST.installed)return nf('fail2ban-client');
+  if(ST.jailOn){ST.cfg={...ST.draft};fLog('INFO','Reload jails: sshd','#0b6fb8');out(S('g','OK')+S('d',`   # maxretry=${ST.cfg.mr}, findtime=${ST.cfg.ft}m, bantime=${ST.cfg.bt}m diterapkan`))}
+  else out('OK'+S('d','   # (belum ada jail yang aktif)'));return[5,4]},
+ status(){cmd('sudo fail2ban-client status');
+  if(!ST.installed)return nf('fail2ban-client');
+  out(`Status\n|- Number of jail:\t${ST.jailOn?1:0}\n\`- Jail list:\t${ST.jailOn?'sshd':''}`);
+  if(!ST.jailOn)out(S('y','# Belum ada jail aktif → SSH belum terlindungi. Lanjut ke Langkah 2.'));return[2,6]},
+ sshd(){cmd('sudo fail2ban-client status sshd');
+  if(!ST.installed)return nf('fail2ban-client');
+  if(!ST.jailOn)return out("Sorry but the jail 'sshd' does not exist",'r');
+  const cur=ATT.reduce((n,a)=>n+(a.banned?0:a.hits.length),0),b=ATT.filter(a=>a.banned);
+  out(`Status for the jail: sshd\n|- Filter\n|  |- Currently failed:\t${cur}\n|  |- Total failed:\t${ST.jailFailed}\n|  \`- File list:\t/var/log/auth.log\n\`- Actions\n   |- Currently banned:\t${S('r',b.length)}\n   |- Total banned:\t${ST.bans}\n   \`- Banned IP list:\t${S('r',b.map(a=>a.ip).join(' ')||'(kosong)')}`);return[6,2]},
+ auth(){cmd('sudo tail -n 8 /var/log/auth.log');
+  out(ST.auth.length?ST.auth.slice(-8).map(l=>l.includes('Failed')?S('r',l):S('g',l)).join('\n'):S('d','(belum ada entri)'));return[1,6]},
+ f2b(){cmd('sudo tail -n 8 /var/log/fail2ban.log');
+  if(!ST.installed)return out("tail: cannot open '/var/log/fail2ban.log' for reading: No such file or directory",'r');
+  out(ST.f2b.length?ST.f2b.slice(-8).map(l=>l.includes('Ban')&&!l.includes('Unban')?S('r',l):l.includes('Unban')?S('c',l):l).join('\n'):S('d','(belum ada entri)'));return[2,6]},
+ ipt(){cmd('sudo iptables -L f2b-sshd -n');
+  if(!prot())return out('iptables: No chain/target/match by that name.','r');
+  const b=ATT.filter(a=>a.banned);
+  out(`Chain f2b-sshd (1 references)\ntarget     prot opt source               destination\n${b.map(a=>`${S('r','REJECT')}     all  --  ${a.ip.padEnd(20)} 0.0.0.0/0            reject-with icmp-port-unreachable`).join('\n')}${b.length?'\n':''}RETURN     all  --  0.0.0.0/0            0.0.0.0/0`);return[6]},
+ unban(){const a=ATT[+$('ipsel').value];cmd(`sudo fail2ban-client set sshd unbanip ${a.ip}`);
+  if(!ST.installed)return nf('fail2ban-client');
+  if(!ST.jailOn)return out("Sorry but the jail 'sshd' does not exist",'r');
+  if(a.banned){unban(a,true);out('1'+S('d',`   # ${a.ip} dibuka blokirnya`))}else out(`0\n${S('y',`WARNING [sshd] ${a.ip} is not banned`)}`);return[6]},
+ atk(){ST.attack=!ST.attack;$('atkb').textContent=ST.attack?'Jeda serangan':'Lanjutkan serangan';out(S('d',ST.attack?'# Serangan brute force dilanjutkan.':'# Serangan dijeda.'));return[1]},
+ admin(){send(adminNode,'ok');out(S('d',`# Admin ${ADMIN} login dengan kunci SSH → diterima & tidak terhitung gagal.`));return[1]},
+ reset(){location.reload()}
+};
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const r=C[b.dataset.c]();if(r)hl(r);kpi()});
+$('ipsel').innerHTML=ATT.map(a=>`<option value="${a.i}">${a.ip}</option>`).join('');
+
+/* sliders */
+const rule=()=>{const d=ST.draft;$('mro').textContent=d.mr+'x';$('fto').textContent=d.ft+' mnt';$('bto').textContent=d.bt+' mnt';
+ $('rule').innerHTML=`Jika satu IP gagal login <b>≥ ${d.mr} kali</b> dalam <b>${d.ft} menit</b> → diblokir <b>${d.bt} menit</b>. <br><small>Waktu simulasi dipercepat: 1 detik nyata = 1 menit. Terapkan lewat tombol jail.local atau reload.</small>`};
+[['mr','mr'],['ft','ft'],['bt','bt']].forEach(([i,k])=>$(i).oninput=e=>{ST.draft[k]=+e.target.value;rule();hl([5])});rule();
+
+/* ============ EDUKASI ============ */
+const EDU=[
+['Apa itu brute force attack?',`<p><b>Brute force</b> adalah serangan yang mencoba kombinasi username dan password secara berulang dan otomatis sampai berhasil masuk. Pada SSH, targetnya port 22 dengan akun umum seperti <code>root</code>, <code>admin</code>, <code>ubuntu</code>.</p><ul><li>Jejaknya: banyak baris <code>Failed password for ... from IP</code> di <code>/var/log/auth.log</code>.</li><li>Dampak: akun jebol, beban CPU/log meningkat, risiko pengambilalihan server.</li><li>Mitigasi berlapis: autentikasi kunci SSH, <code>PermitRootLogin no</code>, firewall, dan Fail2ban.</li></ul>`],
+['Fungsi Fail2ban',`<p>Fail2ban adalah <b>intrusion prevention</b> berbasis log. Ia membaca log layanan, mengenali pola gagal login, lalu memblokir IP penyerang secara otomatis lewat firewall.</p><div class="flow"><span>Log auth.log</span><b>→</b><span>Filter (regex)</span><b>→</b><span>Jail</span><b>→</b><span>Action: iptables/nftables</span></div><ul><li><b>Filter</b>: pola regex penanda kegagalan.</li><li><b>Jail</b>: gabungan filter + aturan (maxretry, findtime, bantime) untuk satu layanan.</li><li><b>Action</b>: tindakan blokir dan unblokir IP.</li></ul>`],
+['Cara menginstal Fail2ban',`<pre>sudo apt update\nsudo apt install fail2ban -y     # Debian/Ubuntu\nsudo dnf install epel-release fail2ban -y   # RHEL/Rocky\nsudo systemctl enable --now fail2ban\nsystemctl status fail2ban</pre><p><code>enable --now</code> membuat daemon otomatis hidup saat boot sekaligus berjalan sekarang. Verifikasi dengan <code>fail2ban-client --version</code>.</p>`],
+['Mengaktifkan perlindungan SSH',`<p>Jangan edit <code>jail.conf</code> (bisa tertimpa saat update). Buat <code>/etc/fail2ban/jail.local</code>:</p><pre>[sshd]\nenabled  = true\nport     = ssh\nlogpath  = /var/log/auth.log\nmaxretry = 5\nfindtime = 10m\nbantime  = 10m</pre><p>Lalu terapkan: <code>sudo systemctl restart fail2ban</code> (atau <code>fail2ban-client reload</code>) dan cek <code>fail2ban-client status sshd</code>. Tambahkan <code>ignoreip</code> untuk IP admin agar tidak ikut terblokir.</p>`],
+['maxretry, findtime, bantime',`<table><tr><th>Parameter</th><th>Fungsi</th></tr><tr><td><code>maxretry</code></td><td>Batas jumlah gagal login sebelum IP diblokir.</td></tr><tr><td><code>findtime</code></td><td>Jendela waktu penghitungan kegagalan. Gagal yang lebih lama dari ini tidak dihitung.</td></tr><tr><td><code>bantime</code></td><td>Lama IP diblokir. <code>-1</code> berarti permanen.</td></tr></table><p>Contoh: <code>maxretry=5</code>, <code>findtime=10m</code>, <code>bantime=1h</code> → 5 kegagalan dalam 10 menit berarti blokir 1 jam. Geser slider di panel kontrol dan amati kapan IP diblokir. Untuk penyerang berulang, gunakan <code>bantime.increment = true</code>.</p>`],
+['Memeriksa IP yang diblokir',`<pre>sudo fail2ban-client status sshd          # daftar Banned IP list\nsudo iptables -L f2b-sshd -n              # aturan firewall aktif\nsudo nft list ruleset | grep -i f2b       # jika memakai nftables\nsudo zgrep " Ban " /var/log/fail2ban.log* # riwayat blokir\nsudo fail2ban-client set sshd unbanip IP  # buka blokir</pre><p>Bagian <code>Currently banned</code> menunjukkan jumlah IP yang sedang diblokir, dan <code>Total banned</code> menunjukkan akumulasinya.</p>`]];
+$('edu').innerHTML=EDU.map(([t,b],i)=>`<div class="card" data-i="${i+1}"><div class="hd" role="button" tabindex="0"><span>${i+1}. ${t}</span><span>▾</span></div><div class="bd">${b}</div></div>`).join('');
+document.querySelectorAll('.hd').forEach(h=>{const f=()=>h.parentElement.classList.toggle('open');h.onclick=f;h.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}}});
+function hl(ids){document.querySelectorAll('.card').forEach(c=>{const on=ids.includes(+c.dataset.i);c.classList.toggle('hl',on);c.classList.toggle('open',on)});
+ const f=document.querySelector('.card.hl');if(f&&innerWidth>960)f.scrollIntoView({block:'nearest',behavior:'smooth'})}
+hl([1]);
+
+/* ============ KPI ============ */
+function kpi(){const b=ATT.filter(a=>a.banned).length,p=prot();
+ $('kpi').innerHTML=[['Login gagal',ST.failed,'var(--red)'],['IP diblokir',b,'var(--pink)'],['Total ban',ST.bans,'var(--amb)'],[ 'Proteksi SSH',p?'AKTIF':ST.installed?'JAIL OFF':'TIDAK ADA',p?'var(--lime)':'var(--red)']].map(([l,v,c],i)=>`<div class="k" style="--c:${c}"><small>${l}</small><b ${i==3?'id="prot"':''}>${v}</b></div>`).join('')}
+setInterval(kpi,300);kpi();
+
+/* ============ THREE.JS ============ */
+const stage=$('stage'),R=new THREE.WebGLRenderer({canvas:$('cv'),antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
+const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(48,1,.1,200);cam.position.set(0,10,21);
+const ctl=new OrbitControls(cam,R.domElement);ctl.enableDamping=true;ctl.target.set(0,1,0);ctl.minDistance=9;ctl.maxDistance=36;ctl.maxPolarAngle=Math.PI/2.05;ctl.autoRotate=true;ctl.autoRotateSpeed=.5;
+ctl.addEventListener('start',()=>ctl.autoRotate=false);
+const rs=()=>{const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};new ResizeObserver(rs).observe(stage);rs();
+sc.add(new THREE.HemisphereLight(0xffffff,0xb8c8ff,1.3));const dl=new THREE.DirectionalLight(0xffffff,1.6);dl.position.set(6,12,8);sc.add(dl);
+const alarmL=new THREE.PointLight(0xff3b30,0,18);alarmL.position.set(0,2,0);sc.add(alarmL);
+const grid=new THREE.GridHelper(30,30,0x7f9cff,0xc4d4ff);grid.position.y=-.01;sc.add(grid);
+const plat=new THREE.Mesh(new THREE.CircleGeometry(14,64),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.55}));plat.rotation.x=-Math.PI/2;plat.position.y=-.03;sc.add(plat);
+
+function rr(){}
+function label(w=380,h=104){const c=document.createElement('canvas');c.width=w;c.height=h;const tx=new THREE.CanvasTexture(c);
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthTest:false}));s.scale.set(w/88,h/88,1);s.renderOrder=9;
+ s.set=(a,b,col)=>{if(s.k===a+b+col)return;s.k=a+b+col;const x=c.getContext('2d');x.clearRect(0,0,w,h);x.fillStyle='#fff';x.beginPath();x.roundRect(4,4,w-8,h-8,18);x.fill();x.lineWidth=5;x.strokeStyle=col;x.stroke();
+  x.textAlign='center';x.fillStyle='#0b1b3a';x.font='800 30px Sora,Segoe UI,sans-serif';x.fillText(a,w/2,45);x.fillStyle=col;x.font='700 24px monospace';x.fillText(b,w/2,80);tx.needsUpdate=true};return s}
+
+/* server */
+const SRV=new THREE.Vector3(0,1.3,0),srv=new THREE.Group();sc.add(srv);
+const leds=[];
+[.45,1.3,2.15].forEach(y=>{const u=new THREE.Mesh(new THREE.BoxGeometry(2.2,.7,1.6),new THREE.MeshStandardMaterial({color:0x14224a,roughness:.4,metalness:.35}));u.position.y=y;srv.add(u);
+ const l=new THREE.Mesh(new THREE.BoxGeometry(2.26,.1,1.66),new THREE.MeshBasicMaterial({color:0x00c853}));l.position.y=y;srv.add(l);leds.push(l)});
+const srvLbl=label();srvLbl.position.set(0,3.6,0);sc.add(srvLbl);
+/* shield */
+const SH_R=4.1,shW=new THREE.Mesh(new THREE.IcosahedronGeometry(SH_R,2),new THREE.MeshBasicMaterial({color:0x2457ff,wireframe:true,transparent:true,opacity:.2}));sc.add(shW);
+const shF=new THREE.Mesh(new THREE.SphereGeometry(SH_R,32,16),new THREE.MeshBasicMaterial({color:0x2457ff,transparent:true,opacity:.04,side:THREE.DoubleSide,depthWrite:false}));sc.add(shF);
+const shLbl=label(420,104);shLbl.position.set(0,5.9,0);sc.add(shLbl);
+
+/* node penyerang & admin */
+function mkNode(pos,col,geo){const g=new THREE.Group();g.position.copy(pos);sc.add(g);
+ const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:col,roughness:.35,metalness:.2,flatShading:true,emissive:col,emissiveIntensity:.25}));g.add(m);
+ const x=new THREE.Group();x.visible=false;[1,-1].forEach(s=>{const b=new THREE.Mesh(new THREE.BoxGeometry(2.2,.18,.18),new THREE.MeshBasicMaterial({color:0x2b3550}));b.rotation.z=s*Math.PI/4;x.add(b)});g.add(x);
+ const lb=label(340,104);lb.position.y=2.1;g.add(lb);
+ const ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints([pos,SRV]),new THREE.LineBasicMaterial({color:col,transparent:true,opacity:.35}));sc.add(ln);
+ return{g,m,x,lb,ln,pos:pos.clone()}}
+const nodes=ATT.map((a,i)=>{const ang=[200,248,292,340][i]*Math.PI/180,n=mkNode(new THREE.Vector3(Math.cos(ang)*11,.9+(i%2)*1.4,Math.sin(ang)*11),0xff3b30,new THREE.IcosahedronGeometry(.95,1));n.a=a;return n});
+const adminNode=mkNode(new THREE.Vector3(0,1.2,10.5),0x00b956,new THREE.OctahedronGeometry(1.05));adminNode.admin=true;
+const colW=new THREE.Color(0xffb000),colR=new THREE.Color(0xff3b30),colG=new THREE.Color(0x6b7a99),colOK=new THREE.Color(0x00c853),colBad=new THREE.Color(0xff3b30);
+
+/* paket */
+const PG=new THREE.SphereGeometry(.2,12,8),pk=[];
+function send(n,kind){if(!n.admin&&n.a.banned&&prot())kind='blocked';
+ const m=new THREE.Mesh(PG,new THREE.MeshBasicMaterial({color:kind==='ok'?0x00c853:0xff3b30,transparent:true}));m.position.copy(n.pos);sc.add(m);
+ const d=n.pos.distanceTo(SRV);pk.push({m,n,kind,t:0,spd:(kind==='ok'?5:6.5)/d,ts:(d-SH_R)/d,burst:0})}
+
+const clk=new THREE.Clock(),tc=new THREE.Color();let shLevel=0;
+function loop(){requestAnimationFrame(loop);
+ const dt=Math.min(clk.getDelta(),.05),t=clk.elapsedTime;ST.simMin+=dt;ST.alarm=Math.max(0,ST.alarm-dt*.3);ST.flash=Math.max(0,ST.flash-dt*3);
+ $('clock').textContent=`Waktu simulasi T+${pad(Math.floor(ST.simMin/60))}:${pad(Math.floor(ST.simMin%60))} · 1 dtk = 1 mnt`;
+ const p=prot();
+ for(const n of nodes){const a=n.a;
+  if(ST.attack){a.timer-=dt;if(a.timer<=0){a.timer=.6+Math.random()*.9;send(n,'fail')}}
+  if(a.banned&&ST.simMin>=a.until)unban(a,false);
+  a.flash=Math.max(0,(a.flash||0)-dt*2);
+  const r=p?Math.min(1,a.hits.length/ST.cfg.mr):Math.min(1,a.tf/12);
+  if(a.banned&&p){tc.copy(colG)}else tc.copy(colW).lerp(colR,r);
+  n.m.material.color.copy(tc);n.m.material.emissive.copy(tc);n.m.material.emissiveIntensity=a.banned?.05:.25+.25*Math.sin(t*6+a.i);
+  n.m.rotation.y+=dt*(a.banned?.1:1.2);n.m.rotation.x+=dt*.4;n.m.scale.setScalar(1+a.flash*.5);
+  n.x.visible=a.banned&&p;n.ln.material.color.copy(tc);n.ln.material.opacity=a.banned?.12:.4;
+  n.lb.set(a.ip,a.banned?`DIBLOKIR ${Math.max(0,Math.ceil(a.until-ST.simMin))} mnt`:p?`gagal ${a.hits.length}/${ST.cfg.mr}`:`gagal total ${a.tf}`,a.banned?'#4d5f82':'#d6281f')}
+ adminNode.m.rotation.y+=dt*.8;adminNode.lb.set('Admin '+ADMIN,'login sah (ignoreip)','#00963f');
+ /* paket */
+ for(let i=pk.length-1;i>=0;i--){const q=pk[i];
+  if(q.burst>0){q.burst-=dt*3;q.m.scale.setScalar(1+(1-q.burst)*5);q.m.material.opacity=Math.max(0,q.burst);if(q.burst<=0){sc.remove(q.m);pk.splice(i,1)}continue}
+  q.t+=dt*q.spd;q.m.position.lerpVectors(q.n.pos,SRV,Math.min(1,q.t));
+  if(q.kind==='blocked'&&q.t>=q.ts){q.burst=1;ST.flash=1;q.m.material.color.set(0x2457ff);continue}
+  if(q.t>=1){if(q.kind==='fail')onFail(q.n.a);else{aLog(`Accepted publickey for admin from ${ADMIN} port 50122 ssh2`,'#00963f')}sc.remove(q.m);pk.splice(i,1)}}
+ /* shield & server */
+ shLevel+=((p?1:0)-shLevel)*Math.min(1,dt*4);
+ tc.set(0x9aa7c7).lerp(new THREE.Color(0x2457ff),shLevel);shW.material.color.copy(tc);shF.material.color.copy(tc);
+ shW.material.opacity=.12+.55*shLevel+ST.flash*.3;shF.material.opacity=.02+.1*shLevel+ST.flash*.22;shW.rotation.y+=dt*.25;shW.scale.setScalar(1+.012*Math.sin(t*3)*shLevel+ST.flash*.03);
+ shLbl.set(p?'FAIL2BAN · jail sshd':ST.installed?'FAIL2BAN terpasang':'TANPA PROTEKSI',p?'AKTIF · memblokir IP':ST.installed?'jail sshd belum aktif':'port 22 terbuka','#'+(p?'2457ff':'d6281f'));
+ srvLbl.set('SERVER SSH :22',`login gagal: ${ST.failed}`,ST.alarm>.3?'#d6281f':'#00963f');
+ tc.copy(colOK).lerp(colBad,Math.min(1,ST.alarm*1.4));leds.forEach(l=>l.material.color.copy(tc));alarmL.intensity=ST.alarm*60;
+ srv.position.x=ST.alarm>.5?Math.sin(t*60)*.03:0;
+ ctl.update();R.render(sc,cam)}
+loop();
+</script>
+</body>
+</html>
